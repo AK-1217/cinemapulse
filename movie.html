@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>CinemaPulse — Interactive Movie Discovery Hub</title>
+  <style>
+    :root {
+      --bg-primary: #f4f8ff;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-soft: #eaf2ff;
+      --bg-glass: rgba(255, 255, 255, 0.9);
+      --border: rgba(30, 64, 175, 0.14);
+      --text-main: #0f2447;
+      --text-muted: #4b648a;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --blue-bright: #2563eb;
+      --blue-deep: #1e3a8a;
+      --radius: 12px;
+      --shadow: 0 12px 32px rgba(30, 64, 175, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 5%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--blue-deep);
+      cursor: pointer;
+    }
+    .brand span { color: var(--blue-bright); }
+
+    .nav-tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .nav-btn:hover { color: var(--accent); background: var(--bg-soft); }
+    .nav-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .badge {
+      background: var(--bg-soft);
+      color: var(--accent);
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+    }
+    .nav-btn.active .badge {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .search-box {
+      position: relative;
+    }
+    .search-box input {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.5rem 0.9rem 0.5rem 2.2rem;
+      border-radius: 999px;
+      width: 240px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: width 0.25s, border-color 0.2s, background-color 0.2s;
+    }
+    .search-box input::placeholder { color: var(--text-muted); }
+    .search-box input:focus {
+      width: 290px;
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+    .search-icon {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    /* Hero Spotlight Slider */
+    .hero-slider {
+      position: relative;
+      overflow: hidden;
+      min-height: 480px;
+      background-color: #111827;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-track {
+      display: flex;
+      transition: transform 0.55s cubic-bezier(0.25, 0.8, 0.25, 1);
+      will-change: transform;
+    }
+    .hero-slide {
+      position: relative;
+      min-width: 100%;
+      min-height: 480px;
+      display: flex;
+      align-items: flex-end;
+      padding: 3rem 5% 3.6rem;
+      background-size: cover;
+      background-position: center 22%;
+      background-repeat: no-repeat;
+      background-color: #111827;
+    }
+    .hero-slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(15, 17, 21, 0.88) 8%, rgba(15, 17, 21, 0.42) 55%, rgba(15, 17, 21, 0.18) 100%),
+                  linear-gradient(to right, rgba(15, 17, 21, 0.8) 15%, transparent 75%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 650px;
+      color: #ffffff;
+    }
+    .hero-tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      margin-bottom: 0.75rem;
+    }
+    .hero-slide h1 {
+      font-size: clamp(2rem, 4vw, 3.1rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 0.75rem;
+      color: #ffffff;
+    }
+    .hero-meta {
+      display: flex;
+      gap: 1rem;
+      color: #e5e7eb;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .rating-pill {
+      color: #ffffff;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 0.15rem 0.55rem;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .hero-slide p {
+      color: #f3f4f6;
+      font-size: 0.98rem;
+      margin-bottom: 1.5rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .hero-btns {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    /* Slider Controls & Dots */
+    .slider-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 5;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(6px);
+      color: #ffffff;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+    }
+    .slider-arrow:hover {
+      background: var(--blue-bright);
+      border-color: var(--blue-bright);
+    }
+    .slider-prev { left: 1.2rem; }
+    .slider-next { right: 1.2rem; }
+
+    .slider-dots {
+      position: absolute;
+      bottom: 1.15rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .slider-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.42);
+      cursor: pointer;
+      transition: width 0.25s, background-color 0.25s;
+    }
+    .slider-dot.active {
+      width: 28px;
+      background: #ffffff;
+    }
+
+    .btn-primary, .btn-secondary {
+      padding: 0.7rem 1.35rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--blue-bright); color: #ffffff; }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--bg-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #dbeafe; }
+    .hero-slide .btn-secondary {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .hero-slide .btn-secondary:hover { background: rgba(255, 255, 255, 0.28); }
+
+    /* Main Container */
+    .container {
+      padding: 2rem 5% 5rem;
+    }
+
+    /* Filter Bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.8rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .pill {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .pill:hover { color: var(--accent); border-color: var(--accent); background: var(--bg-soft); }
+    .pill.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .select-group {
+      display: flex;
+      gap: 0.6rem;
+    }
+    select {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.45rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Movie Grid */
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--blue-deep);
+    }
+    .movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 1.4rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 4px 14px rgba(30, 64, 175, 0.05);
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow);
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+    .poster-wrap {
+      position: relative;
+      aspect-ratio: 2/3;
+      background: linear-gradient(160deg, #1e3a8a 0%, #2563eb 100%);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+      display: block;
+    }
+    .card:hover .poster-wrap img { transform: scale(1.05); }
+
+    .card-badges {
+      position: absolute;
+      top: 0.6rem;
+      left: 0.6rem;
+      right: 0.6rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.35rem;
+      pointer-events: none;
+    }
+    .score-badge {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      border: 1px solid rgba(37, 99, 235, 0.25);
+    }
+    .match-badge {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .card-body {
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      color: var(--text-main);
+    }
+    .card-title:hover { color: var(--accent); }
+    .card-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .card-actions {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.3rem;
+    }
+    .mini-btn {
+      flex: 1;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.4rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .mini-btn:hover { background: #dbeafe; border-color: var(--accent); }
+    .mini-btn.saved {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .mini-btn.compared {
+      background: var(--blue-deep);
+      border-color: var(--blue-deep);
+      color: #ffffff;
+    }
+
+    /* Comparison Floating Drawer */
+    .compare-bar {
+      position: fixed;
+      bottom: 1.2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      border: 1px solid var(--accent);
+      box-shadow: 0 12px 32px rgba(30, 64, 175, 0.22);
+      padding: 0.75rem 1.2rem;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      gap: 1rem;
+      z-index: 90;
+    }
+    .compare-bar.visible { display: flex; }
+
+    /* Modal Overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 36, 71, 0.65);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; animation: fadeIn 0.2s ease; }
+
+    .modal-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 880px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(15, 36, 71, 0.3);
+    }
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: 0.15s;
+    }
+    .modal-close:hover {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .trailer-container {
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: var(--blue-deep);
+    }
+    .trailer-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    .modal-content {
+      padding: 1.6rem;
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      gap: 1.5rem;
+    }
+    @media (max-width: 700px) {
+      .modal-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Start Watching Panel in Modal */
+    .start-watching-box {
+      margin-top: 1.15rem;
+      padding: 0.95rem 1rem;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .start-watching-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.65rem;
+    }
+    .start-watching-header h4 {
+      font-size: 0.92rem;
+      color: var(--blue-deep);
+    }
+    .stream-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .stream-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      transition: 0.2s;
+    }
+    .stream-btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-soft);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .star-rating {
+      display: flex;
+      gap: 0.3rem;
+      margin: 0.5rem 0 1rem;
+    }
+    .star {
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: #cbd5e1;
+      transition: 0.15s;
+    }
+    .star.filled { color: var(--accent); }
+
+    textarea.note-input {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 0.65rem;
+      font-family: inherit;
+      font-size: 0.88rem;
+      resize: vertical;
+      min-height: 75px;
+      margin-bottom: 0.6rem;
+    }
+
+    /* Comparison Table */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+    .compare-table th, .compare-table td {
+      border: 1px solid var(--border);
+      padding: 0.75rem;
+      text-align: left;
+    }
+    .compare-table th { background: var(--bg-soft); color: var(--accent); }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 1rem;
+      color: var(--text-muted);
+      grid-column: 1 / -1;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="brand" onclick="switchTab('discover')">Cinema<span>Pulse</span></div>
+
+    <nav class="nav-tabs">
+      <button type="button" class="nav-btn active" data-tab="discover" onclick="switchTab('discover')">Discover</button>
+      <button type="button" class="nav-btn" data-tab="watchlist" onclick="switchTab('watchlist')">
+        My Watchlist <span class="badge" id="watchlistCount">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="history" onclick="switchTab('history')">
+        Watch History <span class="badge" id="historyCount">0</span>
+      </button>
+    </nav>
+
+    <div class="nav-actions">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input type="text" id="searchInput" placeholder="Search any movie online..." />
+      </div>
+    </div>
+  </header>
+
+  <!-- Sliding Ultra-HD Hero Spotlight Bar -->
+  <section class="hero-slider" id="heroSlider" aria-label="Featured Movies Carousel">
+    <div class="hero-track" id="heroTrack"></div>
+    <button type="button" class="slider-arrow slider-prev" onclick="moveSlide(-1)" aria-label="Previous featured movie">‹</button>
+    <button type="button" class="slider-arrow slider-next" onclick="moveSlide(1)" aria-label="Next featured movie">›</button>
+    <div class="slider-dots" id="sliderDots"></div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="container">
+
+    <!-- Filter & Sort Controls -->
+    <div class="controls-bar">
+      <div class="filter-pills" id="genrePills">
+        <button type="button" class="pill active" data-genre="All">All Genres</button>
+        <button type="button" class="pill" data-genre="Sci-Fi">Sci-Fi</button>
+        <button type="button" class="pill" data-genre="Action">Action</button>
+        <button type="button" class="pill" data-genre="Thriller">Thriller</button>
+        <button type="button" class="pill" data-genre="Drama">Drama</button>
+        <button type="button" class="pill" data-genre="Comedy">Comedy</button>
+      </div>
+
+      <div class="select-group">
+        <select id="langFilter" onchange="applyFilters()">
+          <option value="All">All Languages</option>
+          <option value="English">English</option>
+          <option value="Hindi">Hindi</option>
+          <option value="Tamil">Tamil / Telugu</option>
+          <option value="Kannada">Kannada</option>
+        </select>
+
+        <select id="sortSelect" onchange="applyFilters()">
+          <option value="rating">Sort: Top Rated</option>
+          <option value="year">Sort: Latest Release</option>
+          <option value="title">Sort: A – Z</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span id="gridHeading">Trending & Curated Movies</span>
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <button type="button" class="pill" id="clearHistoryBtn" style="display:none;" onclick="clearWatchHistory()">Clear History</button>
+        <span id="resultCount" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 400;"></span>
+      </div>
+    </div>
+
+    <!-- Movie Grid -->
+    <div class="movie-grid" id="movieGrid"></div>
+  </main>
+
+  <!-- Side-by-Side Comparison Floating Bar -->
+  <div class="compare-bar" id="compareBar">
+    <span style="font-size: 0.88rem; font-weight: 600;">
+      Compare Selected: <strong id="compareCount" style="color: var(--accent);">0</strong>/3
+    </span>
+    <button type="button" class="btn-primary" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;" onclick="openCompareModal()">Compare Now</button>
+    <button type="button" class="pill" style="padding: 0.35rem 0.7rem;" onclick="clearCompare()">Clear</button>
+  </div>
+
+  <!-- Movie Detail & Trailer Modal -->
+  <div class="modal-backdrop" id="detailModal" onclick="closeModalOnBackdrop(event, 'detailModal')">
+    <div class="modal-box">
+      <button type="button" class="modal-close" onclick="closeModal('detailModal')">✕</button>
+      <div class="trailer-container" id="trailerBox"></div>
+      <div class="modal-content" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Comparison Modal -->
+  <div class="modal-backdrop" id="compareModal" onclick="closeModalOnBackdrop(event, 'compareModal')">
+    <div class="modal-box" style="padding: 1.8rem;">
+      <button type="button" class="modal-close" onclick="closeModal('compareModal')">✕</button>
+      <h2>Side-by-Side Movie Comparison</h2>
+      <p style="color: var(--text-muted); font-size: 0.88rem;">Comparing ratings, runtimes, genres, and your personal scores.</p>
+      <div id="compareTableWrap" style="overflow-x: auto;"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // PHASE 1: VERIFIED HIGH-RES POSTERS & WIDESCREEN BACKDROPS
+    // =========================================================
+    const FALLBACK_MOVIES = [
+      {
+        id: 101,
+        imdbId: "tt0816692",
+        title: "Interstellar",
+        year: 2014,
+        rating: 8.7,
+        runtime: "169 min",
+        language: "English",
+        genres: ["Sci-Fi", "Drama"],
+        director: "Christopher Nolan",
+        cast: "Matthew McConaughey, Anne Hathaway, Jessica Chastain",
+        trailerKey: "zSWdZVtXT7E",
+        poster: "https://m.media-amazon.com/images/M/MV5BYzdjMDAxZGItMjI2My00ODA1LTlkNzItOWFjMDU5ZDJlYWY3XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg",
+        overview: "When Earth becomes uninhabitable in the future, a farmer and ex-NASA pilot is tasked to pilot a spacecraft along with a team of researchers to find a new planet for humans."
+      },
+      {
+        id: 3896198,
+        imdbId: "tt3896198",
+        title: "Guardians of the Galaxy: Vol. 2",
+        year: 2017,
+        rating: 7.6,
+        runtime: "136 min",
+        language: "English",
+        genres: ["Action", "Comedy", "Sci-Fi"],
+        director: "James Gunn",
+        cast: "Chris Pratt, Zoe Saldaña, Dave Bautista",
+        trailerKey: "dW1BIid8Osg",
+        poster: "https://m.media-amazon.com/images/M/MV5BNWE5MGI3MDctMmU5Ni00YzI2LWEzMTQtZGIyZDA5MzQzNDBhXkEyXkFqcGc@._V1_QL75_UX380_CR0,1,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/aJn9XeesqsrSLKcHfHP4u5985hn.jpg",
+        overview: "The Guardians struggle to keep together as a team while dealing with their personal family issues, notably Star-Lord's encounter with his father, the ambitious celestial being Ego."
+      },
+      {
+        id: 102,
+        imdbId: "tt9179430",
+        title: "Vikram",
+        year: 2022,
+        rating: 8.3,
+        runtime: "175 min",
+        language: "Tamil",
+        genres: ["Action", "Thriller"],
+        director: "Lokesh Kanagaraj",
+        cast: "Kamal Haasan, Vijay Sethupathi, Fahadh Faasil",
+        trailerKey: "OKBMCL-frPU",
+        poster: "https://m.media-amazon.com/images/M/MV5BMmViYjExY2UtMzZjOS00OGQ2LWEzNWYtNGYxY2NkY2RmMDE3XkEyXkFqcGc@._V1_QL75_UY562_CR14,0,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/dkIX4dSMuVqjfrPGunBJUR7K3LQ.jpg",
+        overview: "A special investigator discovers a case of serial killings is not what it seems to be, and leading down this path is only going to end in a war between everyone involved."
+      },
+      {
+        id: 103,
+        imdbId: "tt1187043",
+        title: "3 Idiots",
+        year: 2009,
+        rating: 8.4,
+        runtime: "170 min",
+        language: "Hindi",
+        genres: ["Comedy", "Drama"],
+        director: "Rajkumar Hirani",
+        cast: "Aamir Khan, R. Madhavan, Sharman Joshi, Kareena Kapoor",
+        trailerKey: "xvszmNXdM4w",
+        poster: "https://m.media-amazon.com/images/M/MV5BNzc4ZWQ3NmYtODE0Ny00YTQ4LTlkZWItNTBkMGQ0MmUwMmJlXkEyXkFqcGc@._V1_QL75_UY562_CR5,0,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/u7kuUaySqXBVAtqEl9vkTkAzHV9.jpg",
+        overview: "Two friends are searching for their long lost companion. They revisit their college days and recall the memories of their friend who inspired them to think differently."
+      },
+      {
+        id: 104,
+        imdbId: "tt1375666",
+        title: "Inception",
+        year: 2010,
+        rating: 8.8,
+        runtime: "148 min",
+        language: "English",
+        genres: ["Sci-Fi", "Action", "Thriller"],
+        director: "Christopher Nolan",
+        cast: "Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page",
+        trailerKey: "YoHD9XEInc0",
+        poster: "https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_QL75_UX380_CR0,0,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg",
+        overview: "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O."
+      },
+      {
+        id: 105,
+        imdbId: "tt8108198",
+        title: "Andhadhun",
+        year: 2018,
+        rating: 8.2,
+        runtime: "139 min",
+        language: "Hindi",
+        genres: ["Thriller", "Comedy"],
+        director: "Sriram Raghavan",
+        cast: "Ayushmann Khurrana, Tabu, Radhika Apte",
+        trailerKey: "2iVYI99VGaw",
+        poster: "https://m.media-amazon.com/images/M/MV5BZjc5OWIzOTgtMmM2ZS00ZjZhLTkyZWItMTFjYTc0NWQ4NzhkXkEyXkFqcGc@._V1_QL75_UY562_CR5,0,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/w2PMyoyLU22YvrGK3smVM9fW1jj.jpg",
+        overview: "A series of mysterious events change the life of a blind pianist, who must now report a crime that he should technically know nothing of."
+      },
+      {
+        id: 106,
+        imdbId: "tt15239678",
+        title: "Dune: Part Two",
+        year: 2024,
+        rating: 8.4,
+        runtime: "166 min",
+        language: "English",
+        genres: ["Sci-Fi", "Action", "Drama"],
+        director: "Denis Villeneuve",
+        cast: "Timothée Chalamet, Zendaya, Rebecca Ferguson",
+        trailerKey: "Way9Dexny3w",
+        poster: "https://m.media-amazon.com/images/M/MV5BNTc0YmQxMjEtODI5MC00NjFiLTlkMWUtOGQ5NjFmYWUyZGJhXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg",
+        overview: "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family."
+      },
+      {
+        id: 107,
+        imdbId: "tt8178634",
+        title: "RRR",
+        year: 2022,
+        rating: 7.8,
+        runtime: "187 min",
+        language: "Tamil",
+        genres: ["Action", "Drama"],
+        director: "S. S. Rajamouli",
+        cast: "N. T. Rama Rao Jr., Ram Charan, Alia Bhatt",
+        trailerKey: "f_vbAtFSEc0",
+        poster: "https://m.media-amazon.com/images/M/MV5BNWMwODYyMjQtMTczMi00NTQ1LWFkYjItMGJhMWRkY2E3NDAyXkEyXkFqcGc@._V1_QL75_UY562_CR21,0,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/i0Y0wP8H6SRgjr6QmuwbtQbS24D.jpg",
+        overview: "A fictitious story about two legendary revolutionaries and their journey away from home before they started fighting for their country in the 1920s."
+      },
+      {
+        id: 108,
+        imdbId: "tt8239946",
+        title: "Tumbbad",
+        year: 2018,
+        rating: 8.2,
+        runtime: "108 min",
+        language: "Hindi",
+        genres: ["Thriller", "Drama"],
+        director: "Rahi Anil Barve",
+        cast: "Sohum Shah, Jyoti Malshe, Anita Date-Kelkar",
+        trailerKey: "Vz21G8V7wzg",
+        poster: "https://m.media-amazon.com/images/M/MV5BOTY0YzY3MTMtOWQ5Yi00ODY2LThhOGMtMzFlMjhlODcxOGU1XkEyXkFqcGc@._V1_QL75_UY562_CR21,0,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/6LfVuZBiOOCtqch5Ukspjb9y0EB.jpg",
+        overview: "A mythological story about a goddess who created the entire universe. The plot revolves around the consequences when humans build a temple for her first-born."
+      },
+      {
+        id: 109,
+        imdbId: "tt15327088",
+        title: "Kantara",
+        year: 2022,
+        rating: 8.2,
+        runtime: "148 min",
+        language: "Kannada",
+        genres: ["Action", "Thriller", "Drama"],
+        director: "Rishab Shetty",
+        cast: "Rishab Shetty, Sapthami Gowda, Kishore Kumar G.",
+        trailerKey: "8mrVmf239GU",
+        poster: "https://m.media-amazon.com/images/M/MV5BNjQyNGI5OWEtZjI1Yy00NDVjLWE4MTAtMzRlNzU1NzM2OGVkXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg",
+        backdrop: "https://image.tmdb.org/t/p/original/a6ptrTUH1c5OdWanjyYtAkSuYD0.jpg",
+        overview: "When greed paves the way for betrayal, scheming and murder, a young tribal reluctantly dons the traditions of his ancestors to seek justice."
+      }
+    ];
+
+    // Server API & Application State
+    const API_BASE = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8000'))
+      ? 'http://127.0.0.1:8000/api'
+      : '/api';
+
+    let state = {
+      movies: [...FALLBACK_MOVIES],
+      heroSlides: FALLBACK_MOVIES.slice(0, 5),
+      currentSlide: 0,
+      slideTimer: null,
+      activeTab: ['discover', 'watchlist', 'history'].includes(sessionStorage.getItem('cp_active_tab'))
+        ? sessionStorage.getItem('cp_active_tab')
+        : 'discover',
+      selectedGenre: 'All',
+      selectedLang: 'All',
+      sortBy: 'rating',
+      searchQuery: '',
+      isSearching: false,
+      watchlist: [],
+      history: [],
+      historyTimestamps: {},
+      userNotes: {},
+      userRatings: {},
+      compareList: [],
+      watchlistMovies: [],
+      historyMovies: [],
+      backendConnected: false
+    };
+
+    async function apiRequest(path, options = {}) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        ...options
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    function applyServerState(serverState) {
+      state.watchlist = serverState.watchlist || [];
+      state.history = serverState.history || [];
+      state.historyTimestamps = {};
+      for (const entry of (serverState.history_entries || [])) {
+        if (entry && entry.movie_id) {
+          state.historyTimestamps[entry.movie_id] = entry.watched_at;
+        }
+      }
+
+      state.userRatings = {};
+      state.userNotes = {};
+
+      const reviews = serverState.reviews || {};
+      for (const [movieId, review] of Object.entries(reviews)) {
+        if (review.rating) state.userRatings[movieId] = review.rating;
+        if (review.note) state.userNotes[movieId] = review.note;
+      }
+
+      if (Array.isArray(serverState.watchlist_movies)) {
+        state.watchlistMovies = serverState.watchlist_movies.filter(m => m && m.id);
+        mergeMoviesIntoCatalog(state.watchlistMovies);
+      }
+
+      if (Array.isArray(serverState.history_movies)) {
+        state.historyMovies = serverState.history_movies.filter(m => m && m.id);
+        mergeMoviesIntoCatalog(state.historyMovies);
+      }
+    }
+
+    function mergeMoviesIntoCatalog(extraMovies) {
+      const existingIds = new Set(state.movies.map(m => m.id));
+      for (const movie of extraMovies) {
+        if (movie && movie.id && !existingIds.has(movie.id)) {
+          state.movies.push(movie);
+          existingIds.add(movie.id);
+        }
+      }
+    }
+
+    async function loadUserStateFromServer() {
+      try {
+        const legacyWatchlist = JSON.parse(localStorage.getItem('cp_watchlist') || '[]');
+        const legacyRatings = JSON.parse(localStorage.getItem('cp_ratings') || '{}');
+        const legacyNotes = JSON.parse(localStorage.getItem('cp_notes') || '{}');
+        const hasLegacy = !localStorage.getItem('cp_migrated_to_db') && (
+          legacyWatchlist.length > 0 ||
+          Object.keys(legacyRatings).length > 0 ||
+          Object.keys(legacyNotes).length > 0
+        );
+
+        const serverState = hasLegacy
+          ? await apiRequest('/sync', {
+              method: 'POST',
+              body: JSON.stringify({
+                watchlist: legacyWatchlist,
+                ratings: legacyRatings,
+                notes: legacyNotes
+              })
+            })
+          : await apiRequest('/state');
+
+        if (hasLegacy) {
+          localStorage.setItem('cp_migrated_to_db', '1');
+        }
+
+        state.backendConnected = true;
+        applyServerState(serverState);
+      } catch (err) {
+        console.warn('FastAPI backend unreachable:', err);
+        state.backendConnected = false;
+      }
+    }
+
+    // =========================================================
+    // PHASE 2: RENDER ULTRA-HD SLIDING HERO CAROUSEL & FILTER ENGINE
+    // =========================================================
+    async function init() {
+      setupEventListeners();
+      document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+      });
+
+      renderHeroSlider(state.heroSlides);
+      startHeroAutoSlide();
+      applyFilters();
+
+      await loadUserStateFromServer();
+      updateWatchlistBadge();
+      updateHistoryBadge();
+      renderHeroSlider(state.heroSlides);
+      applyFilters();
+
+      // Fetch live metadata from backend OMDb proxy
+      await fetchBackendMovies();
+    }
+
+    function renderHeroSlider(movies) {
+      const slides = (movies && movies.length > 0) ? movies.slice(0, 5) : FALLBACK_MOVIES.slice(0, 5);
+      state.heroSlides = slides;
+      if (state.currentSlide >= slides.length) {
+        state.currentSlide = 0;
+      }
+
+      const track = document.getElementById('heroTrack');
+      const dots = document.getElementById('sliderDots');
+
+      track.innerHTML = slides.map((movie, idx) => {
+        const isSaved = state.watchlist.includes(movie.id);
+        return `
+          <div class="hero-slide" style="background-image: url('${movie.backdrop || movie.poster}')">
+            <div class="hero-content">
+              <span class="hero-tag">Featured Spotlight • ${idx + 1} / ${slides.length}</span>
+              <h1>${movie.title}</h1>
+              <div class="hero-meta">
+                <span class="rating-pill">★ ${movie.rating}</span>
+                <span>${movie.year}</span>
+                <span>•</span>
+                <span>${movie.language}</span>
+                <span>•</span>
+                <span>${movie.genres.join(', ')}</span>
+              </div>
+              <p>${movie.overview}</p>
+              <div class="hero-btns">
+                <button type="button" class="btn-primary" onclick="openDetailModal(${movie.id})">▶ Watch Trailer & Details</button>
+                <button type="button" class="btn-secondary" onclick="toggleWatchlist(${movie.id})">
+                  ${isSaved ? '✓ In Watchlist' : '+ Add to Watchlist'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      dots.innerHTML = slides.map((m, idx) => `
+        <button type="button" class="slider-dot ${idx === state.currentSlide ? 'active' : ''}" onclick="goToSlide(${idx})" aria-label="Slide ${idx + 1}: ${m.title}"></button>
+      `).join('');
+
+      updateSliderPosition();
+    }
+
+    function updateSliderPosition() {
+      const track = document.getElementById('heroTrack');
+      if (track) {
+        track.style.transform = `translateX(-${state.currentSlide * 100}%)`;
+      }
+      document.querySelectorAll('#sliderDots .slider-dot').forEach((dot, idx) => {
+        dot.classList.toggle('active', idx === state.currentSlide);
+      });
+    }
+
+    function goToSlide(index) {
+      const total = state.heroSlides.length || 1;
+      state.currentSlide = ((index % total) + total) % total;
+      updateSliderPosition();
+      startHeroAutoSlide();
+    }
+
+    function moveSlide(step) {
+      goToSlide(state.currentSlide + step);
+    }
+
+    function startHeroAutoSlide() {
+      stopHeroAutoSlide();
+      state.slideTimer = setInterval(() => {
+        const total = state.heroSlides.length || 1;
+        state.currentSlide = (state.currentSlide + 1) % total;
+        updateSliderPosition();
+      }, 4500);
+    }
+
+    function stopHeroAutoSlide() {
+      if (state.slideTimer) {
+        clearInterval(state.slideTimer);
+        state.slideTimer = null;
+      }
+    }
+
+    function getCombinedMovies() {
+      const combined = [...state.movies];
+      const seen = new Set(combined.map(m => m.id));
+      for (const m of [...FALLBACK_MOVIES, ...state.watchlistMovies, ...state.historyMovies]) {
+        if (m && m.id && !seen.has(m.id)) {
+          combined.push(m);
+          seen.add(m.id);
+        }
+      }
+      return combined;
+    }
+
+    function matchesSelectedGenre(movie, selectedGenre) {
+      if (selectedGenre === 'All') return true;
+      const genres = (movie.genres || []).map(g => g.toLowerCase());
+      const target = selectedGenre.toLowerCase();
+
+      if (!genres.includes(target)) return false;
+
+      if ((target === 'drama' || target === 'comedy') && genres.includes('action')) {
+        return false;
+      }
+      return true;
+    }
+
+    function applyFilters() {
+      let list = [...state.movies];
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+      if (state.activeTab === 'watchlist') {
+        list = getCombinedMovies().filter(m => state.watchlist.includes(m.id));
+        document.getElementById('gridHeading').textContent = 'My Personal Watchlist';
+        clearHistoryBtn.style.display = 'none';
+      } else if (state.activeTab === 'history') {
+        const movieById = new Map(getCombinedMovies().map(m => [m.id, m]));
+        list = state.history.map(id => movieById.get(id)).filter(Boolean);
+        document.getElementById('gridHeading').textContent = 'My Watch History';
+        clearHistoryBtn.style.display = state.history.length > 0 ? 'inline-block' : 'none';
+      } else {
+        document.getElementById('gridHeading').textContent = state.searchQuery.trim()
+          ? `Search Results for "${state.searchQuery.trim()}"`
+          : 'Trending & Curated Movies';
+        clearHistoryBtn.style.display = 'none';
+      }
+
+      if (state.searchQuery.trim() !== '' && state.activeTab !== 'discover') {
+        const q = state.searchQuery.toLowerCase();
+        list = list.filter(m =>
+          m.title.toLowerCase().includes(q) ||
+          (m.imdbId || '').toLowerCase().includes(q) ||
+          m.cast.toLowerCase().includes(q) ||
+          m.genres.some(g => g.toLowerCase().includes(q))
+        );
+      }
+
+      list = list.filter(m => matchesSelectedGenre(m, state.selectedGenre));
+
+      if (state.selectedLang !== 'All') {
+        list = list.filter(m => {
+          const lang = m.language || '';
+          if (state.selectedLang === 'Tamil') {
+            return lang.includes('Tamil') || lang.includes('Telugu');
+          }
+          return lang.includes(state.selectedLang);
+        });
+      }
+
+      if (state.activeTab !== 'history') {
+        list.sort((a, b) => {
+          if (state.sortBy === 'rating') return b.rating - a.rating;
+          if (state.sortBy === 'year') return b.year - a.year;
+          return a.title.localeCompare(b.title);
+        });
+      }
+
+      document.getElementById('resultCount').textContent = state.isSearching
+        ? 'Searching OMDb...'
+        : `${list.length} title${list.length === 1 ? '' : 's'}`;
+      renderGrid(list);
+    }
+
+    function formatWatchedDate(ts) {
+      if (!ts) return 'Watched';
+      const iso = ts.includes('T') ? ts : `${ts.replace(' ', 'T')}Z`;
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return `Watched ${ts}`;
+      return `Watched ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+    }
+
+    function handlePosterError(imgEl, fallbackPoster, title) {
+      if (fallbackPoster && imgEl.dataset.triedFallback !== '1') {
+        imgEl.dataset.triedFallback = '1';
+        imgEl.src = fallbackPoster;
+        return;
+      }
+      imgEl.onerror = null;
+      imgEl.src = `https://placehold.co/400x600/1e3a8a/ffffff?text=${encodeURIComponent(title)}`;
+    }
+
+    function renderGrid(movies) {
+      const grid = document.getElementById('movieGrid');
+      if (state.isSearching) {
+        grid.innerHTML = `<div class="empty-state"><h3>Searching movies...</h3></div>`;
+        return;
+      }
+
+      if (movies.length === 0) {
+        const emptyMsg = state.activeTab === 'history'
+          ? '<h3>No watch history yet</h3><p style="margin-top:0.5rem;">Open any movie trailer or mark a movie as watched to save it here.</p>'
+          : '<h3>No movies matched your filters</h3><p style="margin-top:0.5rem;">Try clearing your search query or switching back to "All Genres".</p>';
+        grid.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
+        return;
+      }
+
+      grid.innerHTML = movies.map(movie => {
+        const isSaved = state.watchlist.includes(movie.id);
+        const isCompared = state.compareList.includes(movie.id);
+        const watchedAt = state.historyTimestamps[movie.id];
+        const fallbackMeta = FALLBACK_MOVIES.find(m => m.imdbId === movie.imdbId);
+        const backupPoster = fallbackMeta ? fallbackMeta.poster : '';
+        const safeTitle = movie.title.replace(/'/g, "\\'");
+
+        return `
+          <article class="card">
+            <div class="poster-wrap" onclick="openDetailModal(${movie.id})">
+              <img
+                src="${movie.poster || backupPoster}"
+                alt="${movie.title}"
+                referrerpolicy="no-referrer"
+                onerror="handlePosterError(this, '${backupPoster}', '${safeTitle}')"
+              />
+              <div class="card-badges">
+                <span class="score-badge">★ ${movie.rating}</span>
+                ${state.activeTab === 'history' && watchedAt ? `<span class="match-badge">${formatWatchedDate(watchedAt)}</span>` : ''}
+              </div>
+            </div>
+            <div class="card-body">
+              <div>
+                <div class="card-title" onclick="openDetailModal(${movie.id})">${movie.title}</div>
+                <div class="card-sub">
+                  <span>${movie.year} • ${movie.language}</span>
+                  <span>${movie.genres[0] || ''}</span>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button type="button" class="mini-btn ${isSaved ? 'saved' : ''}" onclick="toggleWatchlist(${movie.id})">
+                  ${isSaved ? '✓ Saved' : '+ Watchlist'}
+                </button>
+                ${state.activeTab === 'history'
+                  ? `<button type="button" class="mini-btn" onclick="removeHistoryItem(${movie.id})">Remove</button>`
+                  : `<button type="button" class="mini-btn ${isCompared ? 'compared' : ''}" onclick="toggleCompare(${movie.id})">${isCompared ? '✓ Added' : 'Compare'}</button>`
+                }
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // PHASE 3: INTERACTIVE FEATURES (MODAL, WATCHLIST, HISTORY, COMPARE)
+    // =========================================================
+    function openDetailModal(id) {
+      const numericId = Number(id);
+      const movie = getCombinedMovies().find(m => Number(m.id) === numericId);
+      if (!movie) return;
+
+      const trailerKey = movie.trailerKey;
+      const trailerBox = document.getElementById('trailerBox');
+      const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${movie.title} ${movie.year} official trailer`)}`;
+      const ytDirectUrl = trailerKey ? `https://www.youtube.com/watch?v=${trailerKey}` : ytSearchUrl;
+
+      // Streaming links for "Start Watching"
+      const encodedTitle = encodeURIComponent(movie.title);
+      const netflixUrl = `https://www.netflix.com/search?q=${encodedTitle}`;
+      const primeUrl = `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${encodedTitle}`;
+      const hotstarUrl = `https://www.hotstar.com/in/explore?search_query=${encodedTitle}`;
+      const ytFullMovieUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${movie.title} ${movie.year} full movie`)}`;
+
+      if (trailerKey) {
+        trailerBox.innerHTML = `<iframe src="https://www.youtube.com/embed/${trailerKey}?autoplay=1&rel=0&playsinline=1" title="${movie.title} Trailer" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+      } else {
+        trailerBox.innerHTML = `
+          <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;color:#ffffff;padding:1rem;text-align:center;">
+            <p style="font-size:0.95rem;color:#e5e7eb;">No embedded preview for ${movie.title}</p>
+            <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer" class="btn-primary" style="text-decoration:none;">Search Trailer on YouTube</a>
+          </div>`;
+      }
+
+      const userRating = state.userRatings[numericId] || 0;
+      const userNote = state.userNotes[numericId] || '';
+      const isSaved = state.watchlist.includes(numericId);
+      const isWatched = state.history.includes(numericId);
+
+      document.getElementById('modalBody').innerHTML = `
+        <div class="modal-grid">
+          <div>
+            <h2 style="font-size:1.6rem;margin-bottom:0.3rem;color:var(--blue-deep);">${movie.title} <span style="color:var(--text-muted);font-weight:400;">(${movie.year})</span></h2>
+            <div style="color:var(--accent);font-size:0.9rem;font-weight:600;margin-bottom:0.9rem;">
+              ★ ${movie.rating} IMDb • ${movie.runtime} • ${movie.language} • ${movie.genres.join(', ')}
+            </div>
+            <p style="color:var(--text-main);margin-bottom:1rem;">${movie.overview}</p>
+            <p style="font-size:0.88rem;color:var(--text-muted);"><strong>Director:</strong> ${movie.director}</p>
+            <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:1.1rem;"><strong>Cast:</strong> ${movie.cast}</p>
+
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+              <button type="button" class="btn-primary" id="modalWatchlistBtn" onclick="toggleWatchlist(${numericId})">
+                ${isSaved ? '✓ Saved in Watchlist' : '+ Add to Watchlist'}
+              </button>
+              <button type="button" class="btn-secondary" id="modalHistoryBtn" onclick="toggleHistory(${numericId})">
+                ${isWatched ? '✓ In Watch History' : '+ Mark Watched'}
+              </button>
+              <a href="${ytDirectUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration:none;">
+                Watch Trailer on YouTube
+              </a>
+            </div>
+
+            <!-- Start Watching Streaming Section -->
+            <div class="start-watching-box">
+              <div class="start-watching-header">
+                <h4>▶ Start Watching Full Movie</h4>
+                <span style="font-size:0.76rem;color:var(--text-muted);">Official Streams</span>
+              </div>
+              <div class="stream-links">
+                <a href="${netflixUrl}" target="_blank" rel="noopener noreferrer" class="stream-btn">Netflix</a>
+                <a href="${primeUrl}" target="_blank" rel="noopener noreferrer" class="stream-btn">Prime Video</a>
+                <a href="${hotstarUrl}" target="_blank" rel="noopener noreferrer" class="stream-btn">JioHotstar</a>
+                <a href="${ytFullMovieUrl}" target="_blank" rel="noopener noreferrer" class="stream-btn">YouTube Movies</a>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:var(--bg-soft);padding:1rem;border-radius:12px;border:1px solid var(--border);">
+            <h4 style="font-size:0.92rem;margin-bottom:0.2rem;color:var(--blue-deep);">Your Personal Review</h4>
+            <p id="reviewSyncHint" style="font-size:0.78rem;color:var(--text-muted);">
+              ${state.backendConnected ? 'Saved to SQLite database' : 'Backend offline — start FastAPI server'}
+            </p>
+            <div class="star-rating" id="starContainer">
+              ${[1,2,3,4,5].map(n => `<span class="star ${n <= userRating ? 'filled' : ''}" onclick="rateMovie(${numericId}, ${n})">★</span>`).join('')}
+            </div>
+            <textarea class="note-input" id="noteArea" placeholder="Write personal notes or memorable quotes...">${userNote}</textarea>
+            <button type="button" class="mini-btn" style="width:100%;background:var(--accent);color:#ffffff;border:none;" onclick="saveNote(${numericId})">Save Note</button>
+            <p id="noteStatus" style="font-size:0.76rem;color:var(--accent);margin-top:0.45rem;min-height:1rem;"></p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detailModal').classList.add('open');
+      recordWatchHistory(movie);
+    }
+
+    async function rateMovie(id, stars) {
+      const previous = state.userRatings[id] || 0;
+      state.userRatings[id] = stars;
+      renderStarSelection(stars);
+
+      try {
+        await apiRequest(`/reviews/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ rating: stars })
+        });
+        state.backendConnected = true;
+      } catch (err) {
+        state.userRatings[id] = previous;
+        renderStarSelection(previous);
+        alert('Could not save rating to FastAPI server. Make sure main_2.py is running.');
+      }
+    }
+
+    function renderStarSelection(stars) {
+      const starEls = document.querySelectorAll('#starContainer .star');
+      starEls.forEach((el, idx) => {
+        el.classList.toggle('filled', idx + 1 <= stars);
+      });
+    }
+
+    async function saveNote(id) {
+      const val = document.getElementById('noteArea').value;
+      const statusEl = document.getElementById('noteStatus');
+      const previous = state.userNotes[id] || '';
+      state.userNotes[id] = val;
+
+      try {
+        await apiRequest(`/reviews/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ note: val })
+        });
+        state.backendConnected = true;
+        if (statusEl) statusEl.textContent = 'Note saved to SQLite database.';
+      } catch (err) {
+        state.userNotes[id] = previous;
+        if (statusEl) statusEl.textContent = '';
+        alert('Could not save note to FastAPI server. Make sure main_2.py is running.');
+      }
+    }
+
+    async function toggleWatchlist(id) {
+      const isCurrentlySaved = state.watchlist.includes(id);
+      const movie = getCombinedMovies().find(m => m.id === id);
+
+      try {
+        const res = isCurrentlySaved
+          ? await apiRequest(`/watchlist/${id}`, { method: 'DELETE' })
+          : await apiRequest('/watchlist', {
+              method: 'POST',
+              body: JSON.stringify({ movie_id: id, movie_data: movie || null })
+            });
+
+        state.backendConnected = true;
+        state.watchlist = res.watchlist || [];
+        updateWatchlistBadge();
+        renderHeroSlider(state.heroSlides);
+        applyFilters();
+
+        const modalBtn = document.getElementById('modalWatchlistBtn');
+        if (modalBtn) {
+          const nowSaved = state.watchlist.includes(id);
+          modalBtn.textContent = nowSaved ? '✓ Saved in Watchlist' : '+ Add to Watchlist';
+        }
+      } catch (err) {
+        alert('Could not update watchlist on FastAPI server. Make sure main_2.py is running.');
+      }
+    }
+
+    function updateWatchlistBadge() {
+      document.getElementById('watchlistCount').textContent = state.watchlist.length;
+    }
+
+    function updateHistoryBadge() {
+      document.getElementById('historyCount').textContent = state.history.length;
+    }
+
+    function applyHistoryResponse(res, movie, refreshGrid = false) {
+      state.history = res.history || [];
+      state.historyTimestamps = {};
+      for (const entry of (res.history_entries || [])) {
+        if (entry && entry.movie_id) {
+          state.historyTimestamps[entry.movie_id] = entry.watched_at;
+        }
+      }
+      if (movie && res.watched && !state.historyMovies.some(m => m.id === movie.id)) {
+        state.historyMovies.push(movie);
+      }
+      updateHistoryBadge();
+      const modalHistoryBtn = document.getElementById('modalHistoryBtn');
+      if (modalHistoryBtn && movie) {
+        const watched = state.history.includes(movie.id);
+        modalHistoryBtn.textContent = watched ? '✓ In Watch History' : '+ Mark Watched';
+      }
+      if (refreshGrid && state.activeTab === 'history') {
+        applyFilters();
+      }
+    }
+
+    async function recordWatchHistory(movie) {
+      if (!movie || !movie.id) return;
+      try {
+        const res = await apiRequest('/history', {
+          method: 'POST',
+          body: JSON.stringify({ movie_id: movie.id, movie_data: movie })
+        });
+        state.backendConnected = true;
+        applyHistoryResponse(res, movie, false);
+      } catch (err) {
+        console.warn('Could not record watch history:', err);
+      }
+    }
+
+    async function toggleHistory(id) {
+      const movie = getCombinedMovies().find(m => m.id === id);
+      const isWatched = state.history.includes(id);
+      try {
+        const res = isWatched
+          ? await apiRequest(`/history/${id}`, { method: 'DELETE' })
+          : await apiRequest('/history', {
+              method: 'POST',
+              body: JSON.stringify({ movie_id: id, movie_data: movie || null })
+            });
+        state.backendConnected = true;
+        applyHistoryResponse(res, movie || { id }, true);
+      } catch (err) {
+        alert('Could not update watch history on FastAPI server. Make sure main_2.py is running.');
+      }
+    }
+
+    async function removeHistoryItem(id) {
+      try {
+        const res = await apiRequest(`/history/${id}`, { method: 'DELETE' });
+        state.backendConnected = true;
+        applyHistoryResponse(res, { id }, true);
+      } catch (err) {
+        alert('Could not remove item from watch history on FastAPI server.');
+      }
+    }
+
+    async function clearWatchHistory() {
+      try {
+        const res = await apiRequest('/history', { method: 'DELETE' });
+        state.backendConnected = true;
+        state.historyMovies = [];
+        applyHistoryResponse(res, null, true);
+      } catch (err) {
+        alert('Could not clear watch history on FastAPI server.');
+      }
+    }
+
+    // Side-by-Side Comparison Logic
+    function toggleCompare(id) {
+      const idx = state.compareList.indexOf(id);
+      if (idx !== -1) {
+        state.compareList.splice(idx, 1);
+      } else {
+        if (state.compareList.length >= 3) {
+          alert('You can compare up to 3 movies at once.');
+          return;
+        }
+        state.compareList.push(id);
+      }
+      updateCompareBar();
+      applyFilters();
+    }
+
+    function updateCompareBar() {
+      const bar = document.getElementById('compareBar');
+      document.getElementById('compareCount').textContent = state.compareList.length;
+      bar.classList.toggle('visible', state.compareList.length > 0);
+    }
+
+    function clearCompare() {
+      state.compareList = [];
+      updateCompareBar();
+      applyFilters();
+    }
+
+    function openCompareModal() {
+      const combined = getCombinedMovies();
+      const selected = state.compareList.map(id => combined.find(m => m.id === id)).filter(Boolean);
+      const wrap = document.getElementById('compareTableWrap');
+
+      wrap.innerHTML = `
+        <table class="compare-table">
+          <tr>
+            <th>Attribute</th>
+            ${selected.map(m => `<th>${m.title} (${m.year})</th>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>IMDb Rating</strong></td>
+            ${selected.map(m => `<td style="color:var(--accent);font-weight:700;">★ ${m.rating} / 10</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Your Rating</strong></td>
+            ${selected.map(m => `<td>${state.userRatings[m.id] ? '★ '.repeat(state.userRatings[m.id]) : 'Not rated'}</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Genres</strong></td>
+            ${selected.map(m => `<td>${m.genres.join(', ')}</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Language</strong></td>
+            ${selected.map(m => `<td>${m.language}</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Runtime</strong></td>
+            ${selected.map(m => `<td>${m.runtime}</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Director</strong></td>
+            ${selected.map(m => `<td>${m.director}</td>`).join('')}
+          </tr>
+        </table>
+      `;
+      document.getElementById('compareModal').classList.add('open');
+    }
+
+    // =========================================================
+    // BACKEND OMDb PROXY INTEGRATION (API KEY HIDDEN IN BACKEND)
+    // =========================================================
+    function mapBackendMovie(item) {
+      const fallback = FALLBACK_MOVIES.find(m => m.imdbId === item.imdbID);
+      const numericId = fallback
+        ? fallback.id
+        : parseInt(String(item.imdbID || '').replace(/\D/g, ''), 10) || Date.now();
+      const parsedRating = parseFloat(item.imdbRating);
+      const rating = Number.isFinite(parsedRating) ? parsedRating : (fallback ? fallback.rating : 0);
+      const genres = item.Genre && item.Genre !== 'N/A'
+        ? item.Genre.split(',').map(g => g.trim()).filter(Boolean)
+        : (fallback ? fallback.genres : ['Drama']);
+      const omdbPoster = (item.Poster && item.Poster !== 'N/A') ? item.Poster : '';
+      const poster = omdbPoster || (fallback ? fallback.poster : '');
+
+      return {
+        id: numericId,
+        imdbId: item.imdbID,
+        title: item.Title || (fallback ? fallback.title : 'Untitled'),
+        year: parseInt(String(item.Year || '').slice(0, 4), 10) || (fallback ? fallback.year : 2024),
+        rating,
+        runtime: item.Runtime && item.Runtime !== 'N/A' ? item.Runtime : (fallback ? fallback.runtime : 'Feature Film'),
+        language: item.Language && item.Language !== 'N/A' ? item.Language : (fallback ? fallback.language : 'English'),
+        genres,
+        director: item.Director && item.Director !== 'N/A' ? item.Director : (fallback ? fallback.director : 'Unknown'),
+        cast: item.Actors && item.Actors !== 'N/A' ? item.Actors : (fallback ? fallback.cast : 'Cast unavailable'),
+        trailerKey: fallback ? fallback.trailerKey : null,
+        poster,
+        backdrop: (fallback && fallback.backdrop) ? fallback.backdrop : poster,
+        overview: item.Plot && item.Plot !== 'N/A' ? item.Plot : (fallback ? fallback.overview : 'No synopsis available.')
+      };
+    }
+
+    async function fetchBackendMovies(query = '') {
+      if (query) {
+        state.isSearching = true;
+        applyFilters();
+      }
+      try {
+        const endpoint = query
+          ? `/movies/search?q=${encodeURIComponent(query)}`
+          : '/movies/featured';
+        const data = await apiRequest(endpoint);
+        const rawList = Array.isArray(data.movies) ? data.movies : [];
+
+        if (rawList.length > 0) {
+          state.movies = rawList.map(mapBackendMovie);
+          if (!query && state.movies.length > 0) {
+            renderHeroSlider(state.movies.slice(0, 5));
+          }
+        } else if (!query) {
+          state.movies = [...FALLBACK_MOVIES];
+          renderHeroSlider(FALLBACK_MOVIES.slice(0, 5));
+        } else {
+          state.movies = [];
+        }
+      } catch (err) {
+        console.warn('Using local catalog fallback:', err);
+        if (!query) {
+          state.movies = [...FALLBACK_MOVIES];
+          renderHeroSlider(FALLBACK_MOVIES.slice(0, 5));
+        } else {
+          const q = query.toLowerCase();
+          state.movies = FALLBACK_MOVIES.filter(m =>
+            m.title.toLowerCase().includes(q) ||
+            m.cast.toLowerCase().includes(q) ||
+            m.genres.some(g => g.toLowerCase().includes(q))
+          );
+        }
+      } finally {
+        state.isSearching = false;
+        applyFilters();
+      }
+    }
+
+    // =========================================================
+    // NAVIGATION, DEBOUNCE SEARCH & EVENT LISTENERS
+    // =========================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      sessionStorage.setItem('cp_active_tab', tab);
+      document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      if (tab === 'discover' && state.movies.length > 0) {
+        renderHeroSlider(state.movies.slice(0, 5));
+      }
+      applyFilters();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (id === 'detailModal') {
+        document.getElementById('trailerBox').innerHTML = '';
+        if (state.activeTab === 'history') {
+          applyFilters();
+        }
+      }
+    }
+
+    function closeModalOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function setupEventListeners() {
+      const sliderEl = document.getElementById('heroSlider');
+      sliderEl.addEventListener('mouseenter', stopHeroAutoSlide);
+      sliderEl.addEventListener('mouseleave', startHeroAutoSlide);
+
+      document.getElementById('genrePills').addEventListener('click', e => {
+        if (!e.target.classList.contains('pill')) return;
+        document.querySelectorAll('#genrePills .pill').forEach(p => p.classList.remove('active'));
+        e.target.classList.add('active');
+        state.selectedGenre = e.target.dataset.genre;
+        applyFilters();
+      });
+
+      let debounceTimer;
+      document.getElementById('searchInput').addEventListener('input', e => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          state.searchQuery = e.target.value;
+          const q = state.searchQuery.trim();
+          if (state.activeTab === 'discover') {
+            fetchBackendMovies(q);
+          } else {
+            applyFilters();
+          }
+        }, 350);
+      });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeModal('detailModal');
+          closeModal('compareModal');
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
